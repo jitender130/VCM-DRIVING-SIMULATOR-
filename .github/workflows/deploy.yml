@@ -32,6 +32,14 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Save ready-to-upload HTML5 ZIP (itch.io / CrazyGames)
+        uses: actions/upload-artifact@v4
+        with:
+          name: vcm-driving-simulator-html5
+          path: ./dist
+          include-hidden-files: false
+          retention-days: 30
+
       - name: Add SPA fallback and disable Jekyll
         run: |
           cp dist/index.html dist/404.html
