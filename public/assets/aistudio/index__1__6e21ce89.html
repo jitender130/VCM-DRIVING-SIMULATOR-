@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Indian Highway & Sky Simulator - Pro Edition</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="appStage">
+  <div class="loader-screen" id="loaderScreen">
+    <div class="loader-logo">Indian Highway &amp; Sky Simulator</div>
+    <div class="loader-sub">34 Vehicles (30 Road + 4 Aeroplanes) • 10-Gear Trucks • Simple &amp; Advance Cockpit • Endless Highway</div>
+    <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
+    <div class="loader-pct" id="loaderPct">Loading 0%</div>
+    <div class="mode-choice-row" id="modeChoiceRow">
+      <button class="mode-start-btn mode-free" id="btnStartFree"><span>FREE RIDE</span><span class="sub">Endless Open Highway &amp; Sky</span></button>
+      <button class="mode-start-btn mode-mission" id="btnStartMission"><span>MISSIONS (68+)</span><span class="sub">Trucks, Tractors, Bikes, Bus &amp; Planes</span></button>
+    </div>
+  </div>
+
+  <div class="game-root">
+    <canvas id="gameCanvas"></canvas>
+    <div class="top-hud">
+      <div class="top-row">
+        <div class="hud-pill-group">
+          <span id="vehTitle">Indian Art Truck</span>
+          <span style="color:#0284c7;" id="gearDisplay">N</span>
+          <div class="mini-rpm-bar"><div class="mini-rpm-fill" id="rpmBar"></div></div>
+          <span id="rpmVal">0 RPM</span>
+          <div class="mini-bite-track ground-only"><div class="mini-bite-zone"></div><div class="mini-bite-cur" id="biteCursor" style="left:100%;"></div></div>
+          <span class="slope-pill" id="slopeVal">Flat</span>
+          <span id="biomeLabel">Forest</span>
+          <span id="fuelVal" style="color:#b45309;">Fuel 100%</span>
+          <span id="cashVal" style="color:#15803d;">Rs 0</span>
+          <span id="metaInfo" style="color:#0369a1;">0m | 0T</span>
+        </div>
+        <div class="top-right-actions">
+          <button class="corner-btn refuel" id="btnRefuel">Refuel</button>
+          <button class="corner-btn" id="btnRepair">Repair</button>
+        </div>
+      </div>
+
+      <div class="route-strip" id="routeStrip">
+        <span class="mission-text" id="missionText">Free Ride Mode</span>
+        <div class="minimap-wrap" id="minimapWrap">
+          <div class="minimap-progress" id="minimapProgress"></div>
+          <div class="map-marker map-fuel" id="mapFuelNext" style="left:50%;">F</div>
+          <div class="map-marker map-target" id="mapTarget" style="left:94%;">D</div>
+          <div class="map-marker map-player" id="mapPlayer" style="left:6%;"></div>
+        </div>
+        <span id="missionDist" style="color:#fde047;white-space:nowrap;">--</span>
+      </div>
+      <div class="bus-stop-alert" id="busStopAlert"></div>
+    </div>
+
+    <div class="toast" id="toast">Tap START to ignite engine.</div>
+
+    <div class="bottom-overlay">
+      <div class="left-group">
+        <div class="pedal clutch ground-only" id="pedalClutch"><div class="pedal-ticks"></div><div class="pedal-fill" id="fillClutch"></div><div class="pedal-top">▲</div><div class="pedal-pct" id="pctClutch">0%</div><div class="pedal-lbl">Clutch</div></div>
+        <div class="pedal brake" id="pedalPlaneBrake" style="display:none;"><div class="pedal-ticks"></div><div class="pedal-fill" id="fillPlaneBrake"></div><div class="pedal-top">▲</div><div class="pedal-pct" id="pctPlaneBrake">0%</div><div class="pedal-lbl">Brk/Rev</div></div>
+
+        <div class="clutch-cockpit" id="cockpitPanel">
+          <canvas id="speedoCanvas" width="180" height="180"></canvas>
+          <div class="adv-readout ground-only" id="advReadout">
+            <div class="adv-bar-row"><span>GEAR</span><span class="val" id="advGearVal">N</span></div>
+            <div class="adv-bar-row"><span>BOOST</span><span class="val" id="advBoostVal">0.0b</span></div>
+            <div class="adv-bar-row"><span>TEMP</span><span class="val" id="advTempVal">82°C</span></div>
+            <div class="adv-bar-row"><span>TUNE</span><span class="val" id="advTuneVal">ECO</span></div>
+          </div>
+          <div class="flight-inst-box" id="flightInstBox">
+            <div class="f-row"><span>ALT</span><span class="f-val" id="fAltVal">0 ft</span></div>
+            <div class="f-row"><span>SPD</span><span class="f-val" id="fSpdVal">0 kts</span></div>
+            <div class="f-row"><span>VSI</span><span class="f-val" id="fVsiVal">0 fpm</span></div>
+            <div class="f-row"><span>PITCH</span><span class="f-val" id="fPitchVal">0°</span></div>
+          </div>
+          <div class="simple-only-grid ground-only">
+            <button class="c-btn start-off btnStartBind">START</button>
+            <button class="c-btn horn btnHornBind">HORN</button>
+            <button class="c-btn btnDriveBind">4x2</button>
+            <button class="c-btn btnGarageBind">Garage</button>
+            <button class="c-btn btnWeatherBind">Day</button>
+            <button class="c-btn btnSoundBind">Sound ON</button>
+          </div>
+          <div class="adv-ctrl-extra ground-only">
+            <button class="c-btn start-off btnStartBind">IGN</button>
+            <button class="c-btn" id="btnParkBrake">P-BRK</button>
+            <button class="c-btn" id="btnCruise">CRUISE</button>
+            <button class="c-btn" id="btnJake">JAKE</button>
+            <button class="c-btn" id="btnBeam">LOW</button>
+            <button class="c-btn" id="btnHazard">HAZARD</button>
+            <button class="c-btn" id="btnTune">SPORT</button>
+            <button class="c-btn" id="btnWiper">WIPER</button>
+            <button class="c-btn btnDriveBind">4x2</button>
+            <button class="c-btn horn btnHornBind">HORN</button>
+            <button class="c-btn btnWeatherBind">Day</button>
+            <button class="c-btn btnGarageBind">Garage</button>
+          </div>
+          <div class="flight-ctrl-grid">
+            <button class="c-btn start-off btnStartBind">ENG</button>
+            <button class="c-btn active-green" id="btnLandingGear">GEAR:DN</button>
+            <button class="c-btn" id="btnFlaps">FLAP:0°</button>
+            <button class="c-btn" id="btnSpoiler">AIRBRK</button>
+            <button class="c-btn" id="btnAfterburner">BOOST</button>
+            <button class="c-btn" id="btnAutoPilot">AP:OFF</button>
+            <button class="c-btn" id="btnAutoLevel">LVL</button>
+            <button class="c-btn btnWeatherBind">Day</button>
+            <button class="c-btn btnGarageBind">Hangar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-group">
+        <div class="pedal brake ground-only" id="pedalBrake"><div class="pedal-ticks"></div><div class="pedal-fill" id="fillBrake"></div><div class="pedal-top">▲</div><div class="pedal-pct" id="pctBrake">0%</div><div class="pedal-lbl">Brake</div></div>
+        <div class="pedal race ground-only" id="pedalGas"><div class="pedal-ticks"></div><div class="pedal-fill" id="fillGas"></div><div class="pedal-top">▲</div><div class="pedal-pct" id="pctGas">0%</div><div class="pedal-lbl">Race</div></div>
+        <div class="shifter-box ground-only" id="shifterBox">
+          <div class="shifter-top-row">
+            <span class="shifter-title" id="shifterTitle">H-Gear (Clutch)</span>
+            <button class="range-btn" id="btnRange">LO 1-5</button>
+          </div>
+          <div class="h-gate-area" id="hGate">
+            <div class="h-slot-v" style="left:20%;"></div><div class="h-slot-v" style="left:50%;"></div><div class="h-slot-v" style="left:80%;"></div><div class="h-slot-h"></div>
+            <div class="h-gear-label" data-slot="1" style="left:20%;top:18%;">1</div>
+            <div class="h-gear-label" data-slot="3" style="left:50%;top:18%;">3</div>
+            <div class="h-gear-label" data-slot="5" style="left:80%;top:18%;">5</div>
+            <div class="h-gear-label neutral-lbl active" data-slot="0" style="left:50%;top:50%;">N</div>
+            <div class="h-gear-label" data-slot="2" style="left:20%;top:82%;">2</div>
+            <div class="h-gear-label" data-slot="4" style="left:50%;top:82%;">4</div>
+            <div class="h-gear-label" data-slot="-1" style="left:80%;top:82%;">R</div>
+            <div class="h-knob" id="hKnob" style="left:50%;top:50%;">N</div>
+          </div>
+        </div>
+        <div class="pedal throttle" id="pedalThrottle" style="display:none;"><div class="pedal-ticks"></div><div class="pedal-fill" id="fillThrottle"></div><div class="pedal-top">MAX</div><div class="pedal-pct" id="pctThrottle">0%</div><div class="pedal-lbl">Throttle</div></div>
+        <div class="flight-yoke-box" id="flightYokeBox">
+          <div style="font-size:9px;font-weight:900;text-align:center;color:#94a3b8;">FLIGHT YOKE</div>
+          <button class="yoke-btn" id="btnPitchUp">▲ NOSE UP</button>
+          <button class="yoke-btn" id="btnPitchDown">▼ NOSE DOWN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Garage, Hangar, Controls &amp; 68+ Missions</h3>
+        <div style="display:flex;gap:6px;"><button class="c-btn btnSoundBind">Sound ON</button><button class="c-btn" id="btnCamReset">Reset View</button><button class="c-btn" id="btnCloseSettings" style="background:#0284c7;color:#fff;border-color:#0369a1;">Done</button></div>
+      </div>
+      <div class="modal-body">
+        <div class="setting-card">
+          <div class="setting-title">
+            <span>Control Panel (Cars, Bikes, Trucks, Buses, Tractors)</span>
+            <div style="display:flex;gap:5px;"><button class="c-btn" id="btnCtrlSimple">Simple</button><button class="c-btn" id="btnCtrlAdvance">Advance</button></div>
+          </div>
+          <div id="ctrlPanelDesc" style="font-size:10.5px;color:#475569;font-weight:600;">Simple: Classic pedals, speedometer &amp; H-gear shifter.</div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-title">
+            <span>Game Mode &amp; Missions (68+ Total)</span>
+            <div style="display:flex;gap:5px;"><button class="c-btn" id="btnModeFree">Free Ride</button><button class="c-btn" id="btnModeMission" style="background:#16a34a;color:#fff;border-color:#15803d;">Missions</button></div>
+          </div>
+          <div id="modalMissionDesc" style="font-size:11px;color:#0f172a;font-weight:700;"></div>
+          <div class="mission-list" id="missionList"></div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-title"><span>Trailer / Trolley (Trucks &amp; Tractors)</span><span id="trailerNote" style="color:#64748b;">Attachable</span></div>
+          <div class="trailer-opts">
+            <button class="tr-btn active" data-trailer="none">No Trailer</button>
+            <button class="tr-btn" data-trailer="trolley">Desi Trolley (+2.5T)</button>
+            <button class="tr-btn" data-trailer="container">Container (+6T)</button>
+          </div>
+          <div style="margin-top:8px;">
+            <div class="setting-title" style="margin-bottom:2px;"><span>Cargo Load Weight:</span><span id="weightLabel" style="color:#ea580c;">0 Ton</span></div>
+            <input type="range" min="0" max="50" step="5" value="0" style="width:100%;accent-color:#ea580c;" id="weightSlider" />
+          </div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-title"><span>Select Vehicle / Aeroplane (34 Total)</span></div>
+          <div class="cat-tabs" id="catTabs">
+            <button class="cat-tab active" data-cat="truck">Trucks (7)</button>
+            <button class="cat-tab" data-cat="car">Cars (6)</button>
+            <button class="cat-tab" data-cat="bus">Buses (6)</button>
+            <button class="cat-tab" data-cat="tractor">Tractors (4)</button>
+            <button class="cat-tab" data-cat="bike">Bikes (7)</button>
+            <button class="cat-tab" data-cat="plane">Planes (4)</button>
+          </div>
+          <div class="veh-grid" id="vehGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

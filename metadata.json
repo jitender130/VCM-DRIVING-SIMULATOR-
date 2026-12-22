@@ -1,0 +1,6 @@
+{
+  "name": "Indian Highway & Sky Simulator",
+  "description": "Pro Edition driving and flight simulator with 34 vehicles, 10-gear trucks, simple and advance cockpits, endless highway, airports, and 58+ missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
