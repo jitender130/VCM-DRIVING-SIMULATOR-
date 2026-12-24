@@ -1,0 +1,18 @@
+{
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 120,
+    "interstitial": {
+      "placements": [
+        { "id": "mission_complete" },
+        { "id": "engine_blown" }
+      ]
+    },
+    "rewarded": {
+      "placements": [
+        { "id": "free_refuel" },
+        { "id": "free_repair" },
+        { "id": "bonus_cash" }
+      ]
+    }
+  }
+}

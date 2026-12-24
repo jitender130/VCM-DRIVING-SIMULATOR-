@@ -46,7 +46,30 @@ export class SimAudio {
   private lastGasForFx = 0;
 
   public soundEnabled = true;
+  public platformMuted = false;
   public fxCooldown = { bov: 0, pop: 0, squeal: 0, bumpF: 0, bumpR: 0, crash: 0, horn: 0, lane: 0 };
+
+  public setPlatformMuted(muted: boolean): void {
+    this.platformMuted = muted;
+    if (muted) {
+      this.stopHorn();
+      if (this.audioCtx) {
+        const t = this.audioCtx.currentTime;
+        [
+          this.masterGain,
+          this.turboGain,
+          this.whineGain,
+          this.screechGain,
+          this.windGain,
+          this.roadGain,
+          this.jakeGain,
+          this.rattleGain,
+          this.lugGain,
+          this.jetGain,
+        ].forEach((g) => g?.gain?.setTargetAtTime(0, t, 0.02));
+      }
+    }
+  }
 
   private makeDistortionCurve(a = 14): Float32Array<ArrayBuffer> {
     const n = 256;
@@ -434,7 +457,7 @@ export class SimAudio {
   ): void {
     if (!this.audioCtx) return;
     const t = this.audioCtx.currentTime;
-    if (!this.soundEnabled) {
+    if (!this.soundEnabled || this.platformMuted) {
       [
         this.masterGain,
         this.turboGain,

@@ -790,6 +790,14 @@ export default function App() {
                 <button className="c-btn" id="btnCamReset" type="button" style={{ gridColumn: '1 / -1' }}>
                   Reset Camera View
                 </button>
+                <button
+                  className="c-btn"
+                  id="btnWatchAdBonus"
+                  type="button"
+                  style={{ display: 'none', gridColumn: '1 / -1', background: '#16a34a', color: '#fff', borderColor: '#15803d' }}
+                >
+                  🎁 Watch Ad (+Rs 250 Bonus)
+                </button>
               </div>
             </div>
 

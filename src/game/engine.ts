@@ -33,6 +33,16 @@ import {
   vibrateSafe,
   WeatherMode,
 } from './data';
+import {
+  disposePlaygamaBridge,
+  initPlaygamaBridge,
+  reportLoadingProgress,
+  sendGameplayStart,
+  sendGameplayStop,
+  sendGameReady,
+  showFriendlyInterstitial,
+  showRewardedAd,
+} from './playgama';
 import { CloudDef, drawScene, drawSpeedometer, drawVehiclePreview, Particle, RenderContextState, WeatherDrop } from './renderer';
 
 interface ActiveMission {
@@ -131,6 +141,7 @@ export function initSimulator(): () => void {
   const previewVehName = $('previewVehName');
   const previewVehSub = $('previewVehSub');
   const btnSelectPreviewVeh = $('btnSelectPreviewVeh');
+  const btnWatchAdBonus = $('btnWatchAdBonus');
 
   const isForcedLandscape = (): boolean => document.body.classList.contains('force-landscape');
   const toStageXY = (cx: number, cy: number) =>
@@ -241,6 +252,8 @@ export function initSimulator(): () => void {
   let loaderFadeTimeout: number | null = null;
   let rafId = 0;
   let disposed = false;
+  let platformPaused = false;
+  let loaderFinished = false;
 
   const SAVE_KEY = 'ihss_save_v1';
   interface SavePayload {
@@ -545,11 +558,15 @@ export function initSimulator(): () => void {
     loadVal += 8 + Math.random() * 6;
     if (loadVal >= 100) {
       loadVal = 100;
+      loaderFinished = true;
       window.clearInterval(loadInt);
       loaderPct.textContent = 'Select Game Mode';
       modeChoiceRow.style.display = 'flex';
+      reportLoadingProgress(100);
+      sendGameReady();
     } else {
       loaderPct.textContent = `Loading ${Math.floor(loadVal)}%`;
+      reportLoadingProgress(loadVal);
     }
     loaderBar.style.width = `${loadVal}%`;
   }, 36);
@@ -558,6 +575,7 @@ export function initSimulator(): () => void {
     audio.init(currentVeh);
     setPlayMode(m);
     loaderScreen.classList.add('hidden');
+    sendGameplayStart();
     tryNativeLandscape().catch(() => {});
     if (hasSavedProgress) {
       showToast(`Saved progress loaded! Rs ${Math.round(playerCash)} • Best ${bestSpeedKmh} km/h`, 'success', 2400);
@@ -1337,6 +1355,7 @@ export function initSimulator(): () => void {
   });
 
   btnRepair.onclick = () => {
+    const wasDamaged = gameState.engineDamaged || vehHealth <= 0;
     audio.init(currentVeh);
     cancelStarter();
     gameState.engineDamaged = false;
@@ -1384,13 +1403,29 @@ export function initSimulator(): () => void {
     updateHealthBadge();
     btnRepair.classList.remove('show');
     showToast('Repaired to 100%! Tap START', 'success', 1800);
+    if (wasDamaged) {
+      showFriendlyInterstitial('engine_blown');
+    }
+    if (loaderScreen.classList.contains('hidden')) {
+      sendGameplayStart();
+    }
+  };
+
+  const applyFreeRefuel = (msg: string) => {
+    playerFuel = 100;
+    btnRefuel.classList.remove('show');
+    audio.playSuccessChime();
+    showToast(msg, 'success', 1500);
   };
 
   btnRefuel.onclick = () => {
     audio.init(currentVeh);
-    playerFuel = 100;
-    btnRefuel.classList.remove('show');
-    showToast('Refueled to 100%!', 'success', 1500);
+    // Opt-in rewarded ad when supported; instant free fallback when unavailable/failed
+    showRewardedAd(
+      'free_refuel',
+      () => applyFreeRefuel('Rewarded Refuel: 100%!'),
+      () => applyFreeRefuel('Refueled to 100%!')
+    );
   };
 
   function selectNewVehicle(v: VehicleDef): void {
@@ -1638,6 +1673,23 @@ export function initSimulator(): () => void {
     showToast('Camera View Reset', 'normal', 900);
   };
 
+  btnWatchAdBonus.onclick = () => {
+    audio.init(currentVeh);
+    showRewardedAd(
+      'bonus_cash',
+      () => {
+        playerCash += 250;
+        audio.playSuccessChime();
+        saveProgress();
+        updateProgressStatsUI();
+        showToast('Bonus +Rs 250 added!', 'success', 2000);
+      },
+      () => {
+        showToast('Ad abhi available nahi hai', 'normal', 1600);
+      }
+    );
+  };
+
   function getRenderState(): RenderContextState {
     return {
       currentVeh,
@@ -1684,6 +1736,7 @@ export function initSimulator(): () => void {
     disengageCruise();
     audio.playBlast();
     vibrateSafe([40, 30, 60]);
+    sendGameplayStop();
     btnRepair.classList.add('show');
     showToast('Engine blown! Tap Repair', 'error', 2600);
     const par = canvas.parentElement;
@@ -1792,6 +1845,7 @@ export function initSimulator(): () => void {
           gameState.speed *= 0.2;
           planeState.vSpeed = 0;
           audio.playBlast();
+          sendGameplayStop();
           btnRepair.classList.add('show');
           showToast(!airZone ? 'Off-Runway Crash! Land on Airport Runway' : 'Gear UP / Hard Crash! Tap Repair', 'error', 2800);
         } else {
@@ -1829,6 +1883,7 @@ export function initSimulator(): () => void {
         selectedMissionIdx.plane = (selectedMissionIdx.plane + 1) % PLANE_MISSIONS.length;
         saveProgress();
         refreshMissionForVehicle();
+        showFriendlyInterstitial('mission_complete');
       }
     }
 
@@ -1901,6 +1956,11 @@ export function initSimulator(): () => void {
 
   function step(now: number): void {
     if (disposed) return;
+    if (platformPaused) {
+      lastTime = now;
+      rafId = requestAnimationFrame(step);
+      return;
+    }
     const dt = clamp((now - lastTime) / 1000, 0.001, 0.033);
     lastTime = now;
     if (stopFlagToastCd > 0) stopFlagToastCd = Math.max(0, stopFlagToastCd - dt);
@@ -2352,6 +2412,7 @@ export function initSimulator(): () => void {
               selectedMissionIdx[cat] = ((selectedMissionIdx[cat] || 0) + 1) % list.length;
               saveProgress();
               refreshMissionForVehicle();
+              showFriendlyInterstitial('mission_complete');
             }
           } else if (stopFlagToastCd <= 0) {
             stopFlagToastCd = 1.2;
@@ -2505,6 +2566,7 @@ export function initSimulator(): () => void {
         audio.playSuccessChime();
         saveProgress();
         showToast('10 KM Highway Complete! +Rs 500 Bonus', 'success', 3200);
+        showFriendlyInterstitial('mission_complete');
       }
     }
 
@@ -2545,11 +2607,39 @@ export function initSimulator(): () => void {
 
   selectNewVehicle(currentVeh);
   updateProgressStatsUI();
+  void initPlaygamaBridge({
+    onAudioChange: (enabled) => {
+      audio.setPlatformMuted(!enabled);
+    },
+    onPauseChange: (paused) => {
+      platformPaused = paused;
+      if (paused) {
+        clearAllInputs();
+        sendGameplayStop();
+      } else if (loaderScreen.classList.contains('hidden')) {
+        lastTime = performance.now();
+        if (!gameState.engineDamaged) sendGameplayStart();
+      }
+    },
+    onRewardedSupportChange: (supported) => {
+      btnWatchAdBonus.style.display = supported ? 'inline-flex' : 'none';
+    },
+  }).then(() => {
+    if (disposed) return;
+    if (loaderFinished) {
+      reportLoadingProgress(100);
+      sendGameReady();
+    }
+    if (loaderScreen.classList.contains('hidden') && !platformPaused && !gameState.engineDamaged) {
+      sendGameplayStart();
+    }
+  });
   rafId = requestAnimationFrame(step);
 
   return () => {
     saveProgress();
     disposed = true;
+    disposePlaygamaBridge();
     window.cancelAnimationFrame(rafId);
     window.clearInterval(loadInt);
     if (toastTimeout !== null) window.clearTimeout(toastTimeout);
